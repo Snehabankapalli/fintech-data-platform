@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: stg_card_transactions
+    description: >
+      Standardized card transaction events. Deduplicated on transaction_id,
+      type-cast, and renamed from raw source. Incremental model with 3-day lookback.
+    columns:
+      - name: transaction_id
+        description: Unique identifier for the transaction (UUID)
+        tests:
+          - not_null
+          - unique
+      - name: transaction_sk
+        description: Surrogate key for dimensional modeling
+        tests:
+          - not_null
+          - unique
+      - name: account_token
+        description: HMAC-SHA256 token of the account ID. Never contains raw PII.
+        tests:
+          - not_null
+      - name: amount_cents
+        description: Transaction amount in cents (integer)
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: event_type
+        description: Type of card event
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['AUTHORIZATION', 'SETTLEMENT', 'REFUND', 'CHARGEBACK',
+                       'DISPUTE_OPENED', 'DISPUTE_RESOLVED', 'FEE']
+      - name: currency_code
+        description: ISO 4217 currency code
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "length(currency_code) = 3"
+
+  - name: rpt_cfpb_monthly
+    description: >
+      Monthly CFPB regulatory report. Aggregates transaction volume, dispute rates,
+      and fee disclosures required under TILA and the CARD Act.
+      Enhanced reporting flag triggers when dispute rate exceeds 1%.
+    columns:
+      - name: event_month
+        description: First day of the reporting month
+        tests:
+          - not_null
+          - unique
+      - name: dispute_rate_pct
+        description: Disputes opened as a percentage of total transactions
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100
+      - name: requires_enhanced_reporting
+        description: True if dispute rate > 1% (CFPB enhanced reporting threshold)
+        tests:
+          - not_null
+
+sources:
+  - name: raw
+    database: FINTECH_DB
+    schema: RAW
+    tables:
+      - name: raw_card_transactions
+        description: Raw card transaction events from Snowpipe (Kafka → S3 → Snowflake)
+        freshness:
+          warn_after: {count: 2, period: hour}
+          error_after: {count: 6, period: hour}
+        loaded_at_field: ingested_at
+        columns:
+          - name: transaction_id
+            tests:
+              - not_null
