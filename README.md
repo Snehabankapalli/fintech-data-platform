@@ -1,5 +1,8 @@
 # Snowflake + dbt Fintech Data Platform
 
+[![CI](https://github.com/Snehabankapalli/fintech-data-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Snehabankapalli/fintech-data-platform/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Production dbt project for a fintech credit card platform. Processes **100M+ daily events**, supports **1M+ active cardholders**, and powers same-day credit reporting and CFPB regulatory compliance.
 
 Built to reduce pipeline runtime **83%** (24h → 4h) and deliver **$140K annual cost savings** through Snowflake optimization.
@@ -160,3 +163,15 @@ dbt docs generate && dbt docs serve
 - **AWS S3** - Data lake and Snowpipe source
 - **Terraform** - Snowflake + AWS infrastructure
 - **GitHub Actions** - CI/CD with dbt slim CI
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
